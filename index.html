@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>한성대학교 출석체크</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+    }
+    .week-btn {
+      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .week-btn:active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-sm">
+          ✓
+        </div>
+        <div>
+          <div class="flex items-baseline gap-2">
+            <h1 class="text-lg font-bold tracking-tight text-slate-900 leading-none">한성대학교 출석체크</h1>
+            <span class="text-xs font-medium text-slate-500">2605002 박혜원</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">출결 관리 & F학점 위험도 확인</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="openCourseModal()" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition shadow-sm flex items-center gap-1.5">
+          <span>+ 과목 추가</span>
+        </button>
+        <button onclick="openSettingsModal()" title="설정 및 백업" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Warning Banner -->
+    <div id="warningBanner" class="hidden rounded-xl border p-4 text-sm flex items-start gap-3"></div>
+
+    <!-- Summary Cards -->
+    <section class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      <div class="col-span-2 sm:col-span-1 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
+        <span class="text-xs font-medium text-slate-500">전체 출석률</span>
+        <div class="mt-2 flex items-baseline gap-1">
+          <span id="statRate" class="text-3xl font-bold text-indigo-600">0</span>
+          <span class="text-sm font-medium text-slate-400">%</span>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <span class="text-xs font-medium text-emerald-600">출석</span>
+        <p id="statPresent" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <span class="text-xs font-medium text-amber-600">지각 (3회=결석1)</span>
+        <p id="statLate" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <span class="text-xs font-medium text-rose-600">결석</span>
+        <p id="statAbsent" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <span class="text-xs font-medium text-sky-600">공결</span>
+        <p id="statExcused" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+      </div>
+    </section>
+
+    <!-- Legend -->
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-200 inline-block"></span> 미체크</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> 출석</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-400 inline-block"></span> 지각</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-500 inline-block"></span> 결석</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-sky-500 inline-block"></span> 공결</span>
+      </div>
+      <span>주차 버튼 클릭: 상태 변경 · 우클릭(또는 상세): 날짜/메모</span>
+    </div>
+
+    <!-- Course List -->
+    <section id="courseList" class="space-y-4"></section>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden text-center py-16 bg-white rounded-2xl border border-dashed border-slate-300">
+      <p class="text-slate-500 font-medium">등록된 과목이 없습니다.</p>
+      <button onclick="openCourseModal()" class="mt-3 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 transition">
+        첫 과목 추가하기
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Course Add/Edit Modal -->
+  <div id="courseModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="courseModalTitle" class="text-lg font-bold text-slate-900">과목 추가</h2>
+        <button onclick="closeCourseModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+      <form id="courseForm" class="space-y-4">
+        <input type="hidden" id="editCourseId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">과목명 *</label>
+          <input type="text" id="inputName" required placeholder="예: 타이포그래피" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">교수명</label>
+            <input type="text" id="inputProf" placeholder="예: 이은경 교수" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">장소 / 방식</label>
+            <input type="text" id="inputRoom" placeholder="예: 온라인 / 실습실" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">수업 시간</label>
+          <input type="text" id="inputTime" placeholder="예: 토요일 13시~16시" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">총 주차 수</label>
+            <input type="number" id="inputWeeks" min="1" max="30" value="15" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">F학점 기준 결석(회)</label>
+            <input type="number" id="inputMaxAbsent" min="1" max="15" value="4" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeCourseModal()" class="px-4 py-2 rounded-lg border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">취소</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Week Detail Modal -->
+  <div id="weekModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="weekModalTitle" class="text-base font-bold text-slate-900">주차 상세 설정</h2>
+        <button onclick="closeWeekModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+      <div class="space-y-4">
+        <input type="hidden" id="weekCourseId" />
+        <input type="hidden" id="weekIndex" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">출석 상태</label>
+          <div class="grid grid-cols-5 gap-1.5" id="statusPicker">
+            <button type="button" data-status="none" class="py-2 rounded-lg text-xs font-semibold border">미체크</button>
+            <button type="button" data-status="present" class="py-2 rounded-lg text-xs font-semibold border">출석</button>
+            <button type="button" data-status="late" class="py-2 rounded-lg text-xs font-semibold border">지각</button>
+            <button type="button" data-status="absent" class="py-2 rounded-lg text-xs font-semibold border">결석</button>
+            <button type="button" data-status="excused" class="py-2 rounded-lg text-xs font-semibold border">공결</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">날짜</label>
+          <input type="date" id="weekDate" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">메모</label>
+          <input type="text" id="weekMemo" placeholder="예: 과제 제출, 병원 진단서 등" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeWeekModal()" class="px-4 py-2 rounded-lg border border-slate-200 text-sm text-slate-600 hover:bg-slate-50">취소</button>
+          <button type="button" onclick="saveWeekDetail()" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700">적용</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold text-slate-900">설정 및 데이터 관리</h2>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+      <div class="space-y-2">
+        <button onclick="exportData()" class="w-full py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm font-medium text-slate-700 text-left flex items-center justify-between">
+          <span>JSON 파일로 백업하기</span>
+          <span class="text-xs text-slate-400">다운로드</span>
+        </button>
+        <label class="w-full py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm font-medium text-slate-700 flex items-center justify-between cursor-pointer">
+          <span>JSON 백업 파일 복원하기</span>
+          <span class="text-xs text-slate-400">업로드</span>
+          <input type="file" accept="application/json" class="hidden" onchange="importData(event)" />
+        </label>
+        <button onclick="resetToDefault()" class="w-full py-2.5 px-4 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-sm font-medium text-rose-600 text-left">
+          기본 샘플 데이터로 초기화
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'hansung_attendance_v1';
+
+    const STATUS_ORDER = ['none', 'present', 'late', 'absent', 'excused'];
+    const STATUS_META = {
+      none:    { label: '미체크', short: '-', btn: 'bg-slate-100 hover:bg-slate-200 text-slate-500 border-slate-200' },
+      present: { label: '출석',   short: '출', btn: 'bg-emerald-500 hover:bg-emerald-600 text-white border-emerald-500' },
+      late:    { label: '지각',   short: '지', btn: 'bg-amber-400 hover:bg-amber-500 text-slate-900 border-amber-400' },
+      absent:  { label: '결석',   short: '결', btn: 'bg-rose-500 hover:bg-rose-600 text-white border-rose-500' },
+      excused: { label: '공결',   short: '공', btn: 'bg-sky-500 hover:bg-sky-600 text-white border-sky-500' },
+    };
+
+    function makeWeeks(count = 15, presets = {}) {
+      return Array.from({ length: count }, (_, i) => ({
+        status: presets[i]?.status || 'none',
+        date: presets[i]?.date || '',
+        memo: presets[i]?.memo || '',
+      }));
+    }
+
+    function getDefaultCourses() {
+      return [
+        {
+          id: 'c1',
+          name: 'AI와 SW 기초',
+          prof: '장현주 교수',
+          room: '강의실',
+          time: '토요일 오전 10시~11시',
+          totalWeeks: 15,
+          maxAbsent: 4,
+          weeks: makeWeeks(15, {
+            0: { status: 'present', memo: '오리엔테이션' },
+            1: { status: 'present' },
+            2: { status: 'present' },
+          }),
+        },
+        {
+          id: 'c2',
+          name: '타이포그래피',
+          prof: '이은경 교수',
+          room: '실습실',
+          time: '토요일 13시~16시',
+          totalWeeks: 15,
+          maxAbsent: 4,
+          weeks: makeWeeks(15, {
+            0: { status: 'present' },
+            1: { status: 'present' },
+            2: { status: 'late', memo: '10분 지각' },
+          }),
+        },
+        {
+          id: 'c3',
+          name: '기초입체디자인',
+          prof: '김수한 교수',
+          room: '작업실',
+          time: '수요일 19시~22시',
+          totalWeeks: 15,
+          maxAbsent: 4,
+          weeks: makeWeeks(15, {
+            0: { status: 'present' },
+            1: { status: 'present' },
+            2: { status: 'present' },
+          }),
+        },
+        {
+          id: 'c4',
+          name: '2D컴퓨터그래픽',
+          prof: '김미혜 교수',
+          room: '온라인',
+          time: '온라인 강의',
+          totalWeeks: 15,
+          maxAbsent: 4,
+          weeks: makeWeeks(15, {
+            0: { status: 'present', memo: '온라인 수강 완료' },
+            1: { status: 'present', memo: '온라인 수강 완료' },
+            2: { status: 'present' },
+          }),
+        },
+      ];
+    }
+
+    let courses = [];
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            courses = parsed;
+            return;
+          }
+        }
+      } catch (e) {}
+      courses = getDefaultCourses();
+      saveData();
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(courses));
+    }
+
+    function calcCourseStats(course) {
+      let present = 0, late = 0, absent = 0, excused = 0;
+      course.weeks.forEach(w => {
+        if (w.status === 'present') present++;
+        else if (w.status === 'late') late++;
+        else if (w.status === 'absent') absent++;
+        else if (w.status === 'excused') excused++;
+      });
+      const checked = present + late + absent + excused;
+      const convertedAbsent = absent + Math.floor(late / 3);
+      const attendedEquivalent = present + excused + late;
+      const rate = checked === 0 ? 100 : Math.round(((present + excused + late * 0.67) / checked) * 100);
+      return { present, late, absent, excused, checked, convertedAbsent, attendedEquivalent, rate };
+    }
+
+    function render() {
+      const listEl = document.getElementById('courseList');
+      const emptyEl = document.getElementById('emptyState');
+      const bannerEl = document.getElementById('warningBanner');
+
+      let totalPresent = 0, totalLate = 0, totalAbsent = 0, totalExcused = 0, totalChecked = 0;
+      const dangerCourses = [];
+      const cautionCourses = [];
+
+      if (courses.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        bannerEl.classList.add('hidden');
+      } else {
+        emptyEl.classList.add('hidden');
+        listEl.innerHTML = courses.map(course => {
+          const st = calcCourseStats(course);
+          totalPresent += st.present;
+          totalLate += st.late;
+          totalAbsent += st.absent;
+          totalExcused += st.excused;
+          totalChecked += st.checked;
+
+          let badgeHtml = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">안정</span>`;
+          if (st.convertedAbsent >= course.maxAbsent) {
+            dangerCourses.push(course.name);
+            badgeHtml = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">F학점 위험</span>`;
+          } else if (st.convertedAbsent >= course.maxAbsent - 1) {
+            cautionCourses.push(course.name);
+            badgeHtml = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">결석 주의</span>`;
+          }
+
+          const weeksHtml = course.weeks.map((w, idx) => {
+            const meta = STATUS_META[w.status] || STATUS_META.none;
+            const hasMemo = w.memo || w.date;
+            return `
+              <button
+                onclick="cycleWeekStatus('${course.id}', ${idx})"
+                oncontextmenu="event.preventDefault(); openWeekModal('${course.id}', ${idx})"
+                title="${idx + 1}주차 (${meta.label})${w.date ? ' · ' + w.date : ''}${w.memo ? ' · ' + w.memo : ''} — 우클릭하여 메모 입력"
+                class="week-btn relative flex flex-col items-center justify-center h-12 rounded-xl border text-xs font-bold ${meta.btn}"
+              >
+                <span class="text-[10px] opacity-80 leading-none mb-0.5">${idx + 1}주</span>
+                <span class="leading-none">${meta.short}</span>
+                ${hasMemo ? `<span class="w-1.5 h-1.5 rounded-full bg-indigo-900/40 absolute top-1 right-1"></span>` : ''}
+              </button>
+            `;
+          }).join('');
+
+          return `
+            <article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+              <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="text-base font-bold text-slate-900">${escapeHtml(course.name)}</h3>
+                    ${badgeHtml}
+                  </div>
+                  <p class="text-xs text-slate-500 mt-1">
+                    ${escapeHtml(course.prof || '교수 미입력')} · ${escapeHtml(course.time || '시간 미입력')} · <span class="text-indigo-600 font-medium">${escapeHtml(course.room || '강의실 미입력')}</span>
+                  </p>
+                </div>
+                <div class="flex items-center gap-3">
+                  <div class="text-right">
+                    <div class="text-lg font-bold text-slate-900 leading-none">${st.rate}%</div>
+                    <div class="text-[11px] text-slate-400 mt-1">결석환산 ${st.convertedAbsent} / ${course.maxAbsent}회</div>
+                  </div>
+                  <div class="flex items-center gap-1 border-l border-slate-200 pl-3">
+                    <button onclick="openCourseModal('${course.id}')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 text-xs" title="과목 수정">수정</button>
+                    <button onclick="deleteCourse('${course.id}')" class="p-1.5 rounded-lg hover:bg-rose-50 text-rose-500 text-xs" title="과목 삭제">삭제</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-15 gap-2" style="grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));">
+                ${weeksHtml}
+              </div>
+
+              <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                <div class="flex gap-3">
+                  <span>출석 <b class="text-emerald-600">${st.present}</b></span>
+                  <span>지각 <b class="text-amber-600">${st.late}</b></span>
+                  <span>결석 <b class="text-rose-600">${st.absent}</b></span>
+                  <span>공결 <b class="text-sky-600">${st.excused}</b></span>
+                </div>
+                <button onclick="openWeekModal('${course.id}', 0)" class="text-indigo-600 hover:underline font-medium">날짜·메모 편집</button>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        if (dangerCourses.length > 0) {
+          bannerEl.className = 'rounded-xl border border-rose-200 bg-rose-50 text-rose-800 p-4 text-sm flex items-start gap-3';
+          bannerEl.innerHTML = `<span class="font-bold">⚠️ F학점 위험:</span> <span><b>${dangerCourses.join(', ')}</b> 과목이 F학점 결석 기준에 도달했습니다. 출결 상황을 확인하세요.</span>`;
+        } else if (cautionCourses.length > 0) {
+          bannerEl.className = 'rounded-xl border border-amber-200 bg-amber-50 text-amber-800 p-4 text-sm flex items-start gap-3';
+          bannerEl.innerHTML = `<span class="font-bold">주의:</span> <span><b>${cautionCourses.join(', ')}</b> 과목이 F학점 기준까지 1회 남았습니다.</span>`;
+        } else {
+          bannerEl.classList.add('hidden');
+        }
+      }
+
+      const overallRate = totalChecked === 0 ? 100 : Math.round(((totalPresent + totalExcused + totalLate * 0.67) / totalChecked) * 100);
+      document.getElementById('statRate').textContent = overallRate;
+      document.getElementById('statPresent').textContent = totalPresent;
+      document.getElementById('statLate').textContent = totalLate;
+      document.getElementById('statAbsent').textContent = totalAbsent;
+      document.getElementById('statExcused').textContent = totalExcused;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function cycleWeekStatus(courseId, weekIdx) {
+      const course = courses.find(c => c.id === courseId);
+      if (!course) return;
+      const cur = course.weeks[weekIdx].status;
+      const next = STATUS_ORDER[(STATUS_ORDER.indexOf(cur) + 1) % STATUS_ORDER.length];
+      course.weeks[weekIdx].status = next;
+      saveData();
+      render();
+    }
+
+    function deleteCourse(courseId) {
+      if (!confirm('이 과목을 삭제할까요? 출석 기록도 함께 삭제됩니다.')) return;
+      courses = courses.filter(c => c.id !== courseId);
+      saveData();
+      render();
+    }
+
+    // Course Modal
+    function openCourseModal(courseId = null) {
+      const modal = document.getElementById('courseModal');
+      const title = document.getElementById('courseModalTitle');
+      document.getElementById('editCourseId').value = courseId || '';
+      if (courseId) {
+        const c = courses.find(x => x.id === courseId);
+        if (!c) return;
+        title.textContent = '과목 수정';
+        document.getElementById('inputName').value = c.name;
+        document.getElementById('inputProf').value = c.prof || '';
+        document.getElementById('inputRoom').value = c.room || '';
+        document.getElementById('inputTime').value = c.time || '';
+        document.getElementById('inputWeeks').value = c.totalWeeks;
+        document.getElementById('inputMaxAbsent').value = c.maxAbsent;
+      } else {
+        title.textContent = '과목 추가';
+        document.getElementById('courseForm').reset();
+        document.getElementById('inputWeeks').value = 15;
+        document.getElementById('inputMaxAbsent').value = 4;
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeCourseModal() {
+      document.getElementById('courseModal').classList.add('hidden');
+    }
+
+    document.getElementById('courseForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('editCourseId').value;
+      const name = document.getElementById('inputName').value.trim();
+      const prof = document.getElementById('inputProf').value.trim();
+      const room = document.getElementById('inputRoom').value.trim();
+      const time = document.getElementById('inputTime').value.trim();
+      const totalWeeks = Math.max(1, Math.min(30, parseInt(document.getElementById('inputWeeks').value, 10) || 15));
+      const maxAbsent = Math.max(1, Math.min(15, parseInt(document.getElementById('inputMaxAbsent').value, 10) || 4));
+
+      if (!name) return;
+
+      if (id) {
+        const c = courses.find(x => x.id === id);
+        if (c) {
+          c.name = name;
+          c.prof = prof;
+          c.room = room;
+          c.time = time;
+          c.maxAbsent = maxAbsent;
+          if (totalWeeks !== c.totalWeeks) {
+            c.totalWeeks = totalWeeks;
+            if (c.weeks.length < totalWeeks) {
+              while (c.weeks.length < totalWeeks) c.weeks.push({ status: 'none', date: '', memo: '' });
+            } else {
+              c.weeks = c.weeks.slice(0, totalWeeks);
+            }
+          }
+        }
+      } else {
+        courses.push({
+          id: 'c_' + Date.now(),
+          name, prof, room, time, totalWeeks, maxAbsent,
+          weeks: makeWeeks(totalWeeks),
+        });
+      }
+      saveData();
+      closeCourseModal();
+      render();
+    });
+
+    // Week Detail Modal
+    let selectedWeekStatus = 'none';
+
+    function openWeekModal(courseId, weekIdx) {
+      const c = courses.find(x => x.id === courseId);
+      if (!c) return;
+      const w = c.weeks[weekIdx];
+      document.getElementById('weekModalTitle').textContent = `${c.name} · ${weekIdx + 1}주차`;
+      document.getElementById('weekCourseId').value = courseId;
+      document.getElementById('weekIndex').value = weekIdx;
+      document.getElementById('weekDate').value = w.date || '';
+      document.getElementById('weekMemo').value = w.memo || '';
+      selectedWeekStatus = w.status;
+      updateStatusPickerUI();
+      document.getElementById('weekModal').classList.remove('hidden');
+    }
+
+    function closeWeekModal() {
+      document.getElementById('weekModal').classList.add('hidden');
+    }
+
+    function updateStatusPickerUI() {
+      document.querySelectorAll('#statusPicker button').forEach(btn => {
+        const st = btn.dataset.status;
+        if (st === selectedWeekStatus) {
+          btn.className = 'py-2 rounded-lg text-xs font-bold border-2 ring-2 ring-offset-1 ring-indigo-300 ' + STATUS_META[st].btn;
+        } else {
+          btn.className = 'py-2 rounded-lg text-xs font-semibold border bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+        }
+      });
+    }
+
+    document.querySelectorAll('#statusPicker button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedWeekStatus = btn.dataset.status;
+        updateStatusPickerUI();
+      });
+    });
+
+    function saveWeekDetail() {
+      const courseId = document.getElementById('weekCourseId').value;
+      const weekIdx = parseInt(document.getElementById('weekIndex').value, 10);
+      const c = courses.find(x => x.id === courseId);
+      if (!c) return;
+      c.weeks[weekIdx] = {
+        status: selectedWeekStatus,
+        date: document.getElementById('weekDate').value,
+        memo: document.getElementById('weekMemo').value.trim(),
+      };
+      saveData();
+      closeWeekModal();
+      render();
+    }
+
+    // Settings Modal
+    function openSettingsModal() {
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(courses, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'hansung-attendance-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importData(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed)) throw new Error('Invalid format');
+          courses = parsed;
+          saveData();
+          render();
+          closeSettingsModal();
+          alert('데이터를 성공적으로 복원했습니다.');
+        } catch (err) {
+          alert('올바른 JSON 백업 파일이 아닙니다.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetToDefault() {
+      if (!confirm('모든 출석 기록을 초기화하고 기본 4개 과목으로 되돌릴까요?')) return;
+      courses = getDefaultCourses();
+      saveData();
+      render();
+      closeSettingsModal();
+    }
+
+    loadData();
+    render();
+  </script>
+</body>
+</html>
